@@ -1,5 +1,5 @@
 // What each PDF report holds, and the page that is printed from it.
-const { today, day, when, monthName, num, rs, newestFirst, total, sum, bal, byCat, inMonth } = require('./core');
+const { today, day, clock, monthName, num, rs, newestFirst, total, sum, bal, byCat, inMonth } = require('./core');
 
 // A range is { from, to }, each like '2026-12-31 14:05'. Both ends count. The summary of everyone has no range.
 const at = (e) => e.date + ' ' + (e.time || '00:00');
@@ -12,6 +12,10 @@ const firstRange = ({ report, people, openId, month }) => {
   return { from: a + ' 00:00', to: b + ' 23:59' };
 };
 
+// Rows come newest first, so the first row of each day carries the date that is printed above that day.
+const byDay = (rows) => rows.map((r, i) => ({ ...r, head: i && rows[i - 1].date === r.date ? '' : day(r.date) }));
+const time = (e) => (e.time ? clock(e.time) : '');
+
 const makeReport = ({ report, people, spends, openId, month, range }) => {
   const made = 'Made on ' + day(today());
   const inside = (e) => !range || (at(e) >= range.from && at(e) <= range.to);
@@ -20,7 +24,7 @@ const makeReport = ({ report, people, spends, openId, month, range }) => {
     return {
       title: range ? 'Expenses' : 'Expenses, ' + monthName(month), sub: made, h1: 'Details', h2: 'Category', h3: 'Amount', f2: '', f3: num(all),
       stats: [{ label: 'Total spent', value: rs(all) }, ...byCat(list).slice(0, 3).map(([label, n]) => ({ label, value: rs(n) }))],
-      rows: list.map((x) => ({ id: x.id, a: x.note, small: when(x), b: x.cat, c: num(x.amount) })),
+      rows: byDay(list.map((x) => ({ id: x.id, date: x.date, a: x.note, small: time(x), b: x.cat, c: num(x.amount) }))),
     };
   }
   const me = people.find((p) => p.id === openId);
@@ -37,9 +41,9 @@ const makeReport = ({ report, people, spends, openId, month, range }) => {
         [`Total given to ${name}:`, rs(sum(shown, 'gave')), count('gave')],
         ['Net balance:', b < 0 ? 'Rs -' + num(b) : rs(b), ''],
       ],
-      rows: [...shown.entries].sort(newestFirst).map((e) => ({
-        id: e.id, a: e.note, small: when(e), b: e.kind === 'gave' ? num(e.amount) : '', c: e.kind === 'took' ? num(e.amount) : '',
-      })),
+      rows: byDay([...shown.entries].sort(newestFirst).map((e) => ({
+        id: e.id, date: e.date, a: e.note, small: time(e), b: e.kind === 'gave' ? num(e.amount) : '', c: e.kind === 'took' ? num(e.amount) : '',
+      }))),
     };
   }
   const bals = people.map((p) => [p, bal(p)]);
@@ -86,13 +90,16 @@ footer{position:fixed;left:0;right:0;bottom:0;height:24px;padding-top:10px;borde
 footer span{display:flex;align-items:center;gap:5px}
 footer svg{display:block;flex:none;width:11px;height:11px;fill:none;stroke:#3a3e45;stroke-width:2}
 tfoot td{height:40px;padding:0;border:0}
+.day{break-after:avoid}
+.day td{padding:9px 0 7px 8px;font-weight:700;background:#f3f4f6;border-bottom:1px solid #c9cdd3}
+.day td:first-child,.in td:first-child{padding-left:8px}
 .total td{font-weight:700;border:0}
 </style></head><body>
 <h1 dir="auto">${esc(rep.title)}</h1><p>${esc(rep.sub)}</p>
 <div class="box${rep.big ? ' big' : ''}">${rep.stats.map((s) => `<div><span>${esc(s.label)}</span><b${rep.big && s.value.length > 13 ? ' style="font-size:24px"' : ''}>${esc(s.value)}</b></div>`).join('')}</div>
 ${rep.summary ? `<section class="sum"><h2>Summary</h2>${rep.summary.map(([a, v, n]) => `<div><span>${esc(a)}</span><span><b>${esc(v)}</b> ${n}</span></div>`).join('')}</section>` : ''}
 <table><thead><tr><th>${rep.h1}</th><th>${rep.h2}</th><th>${rep.h3}</th></tr></thead><tbody>
-${rep.rows.map((r) => `<tr><td>${esc(r.a)}${r.small ? `<small>${esc(r.small)}</small>` : ''}</td><td>${esc(r.b)}</td><td>${esc(r.c)}</td></tr>`).join('\n')}
+${rep.rows.map((r) => `${r.head ? `<tr class="day"><td colspan="3">${r.head}</td></tr>` : ''}<tr${r.date ? ' class="in"' : ''}><td>${esc(r.a)}${r.small ? `<small>${esc(r.small)}</small>` : ''}</td><td>${esc(r.b)}</td><td>${esc(r.c)}</td></tr>`).join('\n')}
 <tr class="total"><td>Total</td><td>${rep.f2}</td><td>${rep.f3}</td></tr>
 </tbody><tfoot><tr><td colspan="3"></td></tr></tfoot></table>
 <footer>${CONTACT.map(([icon, text]) => `<span><svg viewBox="0 0 24 24">${icon}</svg>${text}</span>`).join('')}</footer></body></html>`;

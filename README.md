@@ -7,7 +7,7 @@ An Android app for keeping track of money you gave, took and spent. Built with R
   <img src="docs/images/person.jpg" width="200" alt="One person's entries with a running balance">
   <img src="docs/images/expenses.jpg" width="200" alt="Monthly expenses with a budget and accounts">
   <img src="docs/images/new-expense.jpg" width="200" alt="New expense with a choice of account">
-  <img src="docs/images/statement.jpg" width="250" alt="PDF statement with a summary and footer">
+  <img src="docs/images/statement.jpg" width="250" alt="PDF statement with a summary and entries grouped by date">
 </p>
 
 The names and amounts in the pictures are made up.
@@ -19,7 +19,7 @@ The names and amounts in the pictures are made up.
 - Sets a monthly budget, which goes below zero when overspent.
 - Tracks accounts such as cash, a bank or a wallet, and which one paid for each expense.
 - Has a calculator inside the amount field.
-- Makes PDF statements for any date and time range, ready to share.
+- Makes PDF statements for any date and time range, grouped by day and ready to share.
 - Backs up to the user's own Google Drive after each change, and restores from it.
 - Works offline. Records are stored on the phone.
 

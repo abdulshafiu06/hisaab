@@ -51,3 +51,10 @@ test('every PDF carries the footer; only a person has the Summary', () => {
     assert.equal(html.includes('<h2>Summary</h2>'), rep.title === 'Bilal Ahmed');
   }
 });
+test('entries of one day share one date, newest day first', () => {
+  const e = (id, d, time) => ({ id, kind: 'gave', amount: id, note: 'n' + id, date: '2026-12-' + d, time });
+  const rep = makeReport({ report: 'person', openId: 1, spends: [], month: '2026-12', people: [{ id: 1, name: 'Ali', entries: [e(1, '05', '09:00'), e(2, '07', '10:00'), e(3, '05', '18:30'), e(4, '07'), e(5, '05', '12:00')] }] });
+  assert.deepEqual(rep.rows.map((r) => [r.id, r.head, r.small]), [[2, '7 Dec 2026', '10:00 AM'], [4, '', ''], [3, '5 Dec 2026', '6:30 PM'], [5, '', '12:00 PM'], [1, '', '9:00 AM']]);
+  assert.equal(toHtml(rep, '#000', 40).match(/5 Dec 2026/g).length, 1);
+  assert.ok(!toHtml(make('all'), '#000', 40).includes('class="day"'));
+});

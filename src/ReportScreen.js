@@ -63,7 +63,12 @@ export default function Report({ st, top, bottom, close, say }) {
             ))}
           </View>}
           <Line a={rep.h1} b={rep.h2} c={rep.h3} w={700} style={{ marginTop: 14, borderBottomWidth: 2, borderBottomColor: C.ink }} />
-          {rep.rows.map((x) => <Line key={x.id} {...x} />)}
+          {rep.rows.map(({ id, head, a, small, b, c }) => (
+            <View key={id}>
+              {!!head && <T size={14} w={700} style={r.day}>{head}</T>}
+              <Line a={a} small={small} b={b} c={c} />
+            </View>
+          ))}
           {!rep.rows.length && <T size={14} color={C.grey} style={{ paddingVertical: 14 }}>{range ? 'Nothing recorded in these dates.' : 'Nothing recorded yet.'}</T>}
           <Line a="Total" b={rep.f2} c={rep.f3} w={700} style={{ borderBottomWidth: 0 }} />
         </View>
@@ -80,5 +85,6 @@ const r = StyleSheet.create({
   page: { backgroundColor: C.white, minHeight: 480, paddingHorizontal: 18, paddingVertical: 20, boxShadow: '0 2px 8px rgba(27,29,33,0.18)' },
   box: { backgroundColor: C.cover, borderRadius: 10, paddingHorizontal: 14, paddingVertical: 10, gap: 3 },
   line: { flexDirection: 'row', gap: 6, paddingVertical: 6, borderBottomWidth: 1, borderBottomColor: C.line },
+  day: { backgroundColor: '#f3f4f6', paddingHorizontal: 8, paddingVertical: 6, marginTop: 4 },
   num: { flex: 1, textAlign: 'right' },
 });
