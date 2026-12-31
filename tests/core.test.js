@@ -59,3 +59,11 @@ test('budgets carry on to later months, and accounts can go below zero', () => {
   assert.deepEqual([money(-800), money(0), money(1500)], ['Rs -800', 'Rs 0', 'Rs 1,500']);
   assert.deepEqual(['', '1,500', '-20.5', 'abc', '1-2'].map(typed), [null, 1500, -20.5, NaN, NaN]);
 });
+
+test('the person changed last moves to the top and nobody is lost', () => {
+  const { editPerson } = require('../src/core');
+  const list = [{ id: 1, name: 'Shaharyar' }, { id: 2, name: 'Home' }, { id: 3, name: 'Ali' }];
+  assert.deepEqual(editPerson(list, 2, () => ({ name: 'House' })), [{ id: 2, name: 'House' }, list[0], list[2]]);
+  assert.equal(editPerson(list, 9, () => ({})), list);
+  assert.equal(list[1].name, 'Home');
+});

@@ -67,6 +67,8 @@ module.exports = (() => {
     else out = last === '0' ? x.slice(0, -1) + key : x + key;
     return out.length <= 40 ? out : x;
   };
+  // Changes one person and moves them to the top, so the list runs from the latest change to the oldest.
+  const editPerson = (people, id, change) => { const p = people.find((x) => x.id === id); return p ? [{ ...p, ...change(p) }, ...people.filter((x) => x !== p)] : people; };
   // A budget stays in use for later months until another one is set. 0 means no budget.
   const budgetOf = (budgets, month) => budgets[Object.keys(budgets).filter((m) => m <= month).sort().pop()] || 0;
   const usedFrom = (spends, acc, month = '') => total(spends.filter((x) => x.acc === acc && x.date.startsWith(month)));
@@ -80,5 +82,5 @@ module.exports = (() => {
     .replace(/\d+(\.\d*)?/g, (m) => { const [w, d] = m.split('.'); return commas(w) + (d === undefined ? '' : '.' + d); })
     .replace(/[-+×÷]/g, (o) => ' ' + (o === '-' ? '−' : o) + ' ');
 
-  return { MONTHS, MAX, isoDate, isoTime, today, now, day, clock, when, monthName, shift, num, rs, newestFirst, total, inMonth, sum, bal, byCat, withBalance, calc, press, pretty, budgetOf, usedFrom, accBal, money, typed };
+  return { MONTHS, MAX, isoDate, isoTime, today, now, day, clock, when, monthName, shift, num, rs, newestFirst, total, inMonth, sum, bal, byCat, withBalance, calc, press, pretty, budgetOf, usedFrom, accBal, money, typed, editPerson };
 })();

@@ -8,7 +8,7 @@ import { AnekLatin_500Medium } from '@expo-google-fonts/anek-latin/500Medium';
 import { AnekLatin_600SemiBold } from '@expo-google-fonts/anek-latin/600SemiBold';
 import { AnekLatin_700Bold } from '@expo-google-fonts/anek-latin/700Bold';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MAX, bal, calc, now, rs, today, usedFrom } from './src/core';
+import { MAX, bal, calc, editPerson, now, rs, today, usedFrom } from './src/core';
 import { load, save, storage } from './src/store';
 import makeBackup from './src/backup';
 import * as auth from './src/google';
@@ -78,7 +78,7 @@ function Hisaab({ data }) {
     if (!x.sheet) return {};
     const name = x.form.name.trim(), phone = x.form.phone.trim();
     if (!name) return { error: 'Enter a name to save this person.' };
-    if (x.editId) return { ...closed, people: x.people.map((p) => p.id === x.editId ? { ...p, name, phone } : p) };
+    if (x.editId) return { ...closed, people: editPerson(x.people, x.editId, () => ({ name, phone })) };
     return { ...closed, people: [{ id: x.next, name, phone, entries: [] }, ...x.people], next: x.next + 1, view: 'person', openId: x.next, filter: 'all', q: '', searching: false };
   });
   const saveEntry = () => {
@@ -94,7 +94,7 @@ function Hisaab({ data }) {
       const put = (list, e) => editId ? list.map((o) => o.id === editId ? e : o) : [...list, e];
       if (x.target === 'spend') return { ...done, month: date.slice(0, 7), spends: put(x.spends, { id, cat: form.cat, amount, note: note || form.cat, date, time, ...(form.acc ? { acc: form.acc } : {}) }) };
       const e = { id, kind: form.kind, amount, note: note || 'No description', date, time };
-      return { ...done, people: x.people.map((p) => p.id !== openId ? p : { ...p, entries: put(p.entries, e) }) };
+      return { ...done, people: editPerson(x.people, openId, (p) => ({ entries: put(p.entries, e) })) };
     });
   };
   const openSheet = (sheet, accId = null) => { Keyboard.dismiss(); set({ sheet, accId, ...quiet }); };
@@ -126,7 +126,7 @@ function Hisaab({ data }) {
     const spend = st.target === 'spend';
     set((x) => ({
       ...closed, view: x.from,
-      ...(spend ? { spends: spends.filter((e) => e.id !== st.editId) } : { people: people.map((p) => p.id !== st.openId ? p : { ...p, entries: p.entries.filter((e) => e.id !== st.editId) }) }),
+      ...(spend ? { spends: spends.filter((e) => e.id !== st.editId) } : { people: editPerson(people, st.openId, (p) => ({ entries: p.entries.filter((e) => e.id !== st.editId) })) }),
     }));
     say(spend ? 'Expense deleted' : 'Entry deleted', { people, spends, view: st.from });
   };
