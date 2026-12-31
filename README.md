@@ -5,7 +5,8 @@ An Android app for keeping track of money you gave, took and spent. Built with R
 <p>
   <img src="docs/images/people.jpg" width="200" alt="List of people with what each one owes">
   <img src="docs/images/person.jpg" width="200" alt="One person's entries with a running balance">
-  <img src="docs/images/expenses.jpg" width="200" alt="Monthly expenses by category">
+  <img src="docs/images/expenses.jpg" width="200" alt="Monthly expenses with a budget and accounts">
+  <img src="docs/images/new-expense.jpg" width="200" alt="New expense with a choice of account">
   <img src="docs/images/statement.jpg" width="250" alt="PDF statement with a summary and footer">
 </p>
 
