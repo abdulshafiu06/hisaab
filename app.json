@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "Hisaab",
+    "slug": "hisaab",
+    "version": "1.4.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "icon": "./assets/icon.png",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.hisaab.expenses"
+    },
+    "android": {
+      "package": "com.hisaab.expenses",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/icon.png",
+        "backgroundColor": "#8a1529"
+      },
+      "versionCode": 5,
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/icon.png"
+    },
+    "plugins": [
+      "expo-sqlite",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "buildArchs": [
+              "armeabi-v7a",
+              "arm64-v8a"
+            ],
+            "useLegacyPackaging": true
+          }
+        }
+      ]
+    ],
+    "owner": "abdulshafiu",
+    "extra": {
+      "eas": {
+        "projectId": "adada40c-8951-478c-b28d-5a14e9a46d74"
+      }
+    }
+  }
+}

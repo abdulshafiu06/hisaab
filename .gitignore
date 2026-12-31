@@ -1,0 +1,9 @@
+node_modules/
+.expo/
+dist/
+*.log
+.DS_Store
+*.apk
+*.pdf
+prototype/
+My records/
