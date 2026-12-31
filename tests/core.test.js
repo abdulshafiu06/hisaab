@@ -47,3 +47,15 @@ test('time decides the order within a day and shows as AM or PM', () => {
   assert.equal(when(at(1, '14:30')), '1 Dec 2026, 2:30 PM');
   assert.equal(when({ date: '2026-12-01' }), '1 Dec 2026');
 });
+
+test('budgets carry on to later months, and accounts can go below zero', () => {
+  const { budgetOf, usedFrom, accBal, money, typed } = require('../src/core');
+  const b = { '2026-11': 20000, '2027-01': 0 };
+  assert.deepEqual(['2026-10', '2026-11', '2026-12', '2027-01', '2027-02'].map((m) => budgetOf(b, m)), [0, 20000, 20000, 0, 0]);
+  const spends = [{ acc: 1, amount: 0.1, date: '2026-12-01' }, { acc: 1, amount: 700.2, date: '2026-11-01' }, { acc: 2, amount: 5, date: '2026-12-01' }, { amount: 9, date: '2026-12-01' }];
+  assert.equal(usedFrom(spends, 1, '2026-12'), 0.1);
+  assert.equal(accBal(spends, { id: 1, base: 500 }), -200.3);
+  assert.equal(accBal(spends, { id: 1, base: null }), null);
+  assert.deepEqual([money(-800), money(0), money(1500)], ['Rs -800', 'Rs 0', 'Rs 1,500']);
+  assert.deepEqual(['', '1,500', '-20.5', 'abc', '1-2'].map(typed), [null, 1500, -20.5, NaN, NaN]);
+});

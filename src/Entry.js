@@ -14,11 +14,11 @@ const Key = ({ k: [text, key = text, say = text], field, style }) => (
   </Tap>
 );
 
-export default function Entry({ st, me, top, bottom, field, leave, save, remove }) {
+export default function Entry({ st, me, top, bottom, field, leave, save, remove, openSheet }) {
   const { form } = st, forSpend = st.target === 'spend', gave = form.kind === 'gave';
   const color = forSpend ? C.cover : gave ? C.blue : C.orange;
   const hasOp = /[-+×÷]/.test(form.amount), sum = hasOp ? pretty(form.amount) : 'Rs ' + (pretty(form.amount) || '0');
-  const room = useWindowDimensions().height - top - bottom, small = room < 740, h = small ? 42 : room < 830 ? 46 : 52;
+  const room = useWindowDimensions().height - top - bottom, small = room < 740, h = small ? 42 : room < 830 || forSpend ? 46 : 52;
   const pad = (k) => <Key key={k[0]} k={k} field={field} />;
   return (
     <View style={s.fill}>
@@ -47,13 +47,22 @@ export default function Entry({ st, me, top, bottom, field, leave, save, remove 
           </View>
         ))}
         {!!st.error && <T w={600} color={C.red} accessibilityRole="alert">{st.error}</T>}
+        {forSpend && (
+          <View style={{ gap: 4 }}>
+            <T size={15} w={500}>Paid from</T>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={{ marginHorizontal: -16, flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: 16, gap: 8 }}>
+              {st.accounts.map((a) => <Chip key={a.id} text={a.name} color={C.cover} on={form.acc === a.id} style={c.acc} onPress={() => field('acc', a.id)} />)}
+              <Chip text={st.accounts.length ? '+ New' : '+ Add account'} label="New account" style={c.acc} onPress={() => openSheet('account')} />
+            </ScrollView>
+          </View>
+        )}
         <View style={{ gap: 4 }}>
-          <T size={15} w={500}>Description</T>
+          {!forSpend && <T size={15} w={500}>Description</T>}
           <TextInput accessibilityLabel="Description" placeholder="What was it for?" placeholderTextColor="#6b6f76" maxLength={60} returnKeyType="done" value={form.note} onChangeText={(v) => field('note', v)} style={[s.input, font(), { height: 48, fontSize: 16, paddingHorizontal: 12 }]} />
         </View>
         <View style={s.row}>
           {[['date', 'Date'], ['time', 'Time']].map(([mode, text]) => (
-            <View key={mode} style={[s.fill, { gap: 4 }]}><T size={15} w={500}>{text}</T><WhenField mode={mode} value={form[mode]} onChange={(v) => field(mode, v)} /></View>
+            <View key={mode} style={[s.fill, { gap: 4 }]}>{!forSpend && <T size={15} w={500}>{text}</T>}<WhenField mode={mode} value={form[mode]} onChange={(v) => field(mode, v)} /></View>
           ))}
         </View>
       </ScrollView>
@@ -75,6 +84,7 @@ export default function Entry({ st, me, top, bottom, field, leave, save, remove 
 const c = StyleSheet.create({
   kind: { height: 48, borderRadius: 12 },
   cat: { height: 52, borderRadius: 12 },
+  acc: { flex: 0, flexBasis: 'auto', paddingHorizontal: 15 },
   keys: { flexDirection: 'row', gap: 7 },
   key: { flex: 1, borderRadius: 12, backgroundColor: '#f3f4f6', alignItems: 'center', justifyContent: 'center' },
 });

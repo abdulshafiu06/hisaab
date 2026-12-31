@@ -37,7 +37,7 @@ test('a new phone never overwrites the old backup, and can restore it', async ()
   assert.equal(p.state.status, 'choose'); assert.equal(p.state.pending.people, 2);
   assert.deepEqual(d.backups().map(names), [['Ali', 'Sana']]);
   p.data = await p.b.fetchCopy(p.state.pending); await p.b.accepted();
-  assert.deepEqual(p.data, rec('Ali', 'Sana'));
+  assert.deepEqual(p.data, { ...rec('Ali', 'Sana'), accounts: [], budgets: {} });
   await p.edit(rec('Ali', 'Sana', 'Omar'));
   assert.equal(p.state.status, 'idle'); assert.equal(d.backups().length, 2);
   await old.edit(rec('Ali'));
@@ -94,4 +94,20 @@ test('restoring an older copy never writes over today\'s copy', async () => {
   p.data = await p.b.fetchCopy(p.state.files[1]); await p.b.accepted(); await p.edit(p.data);
   assert.equal(p.state.status, 'idle');
   assert.deepEqual(d.backups().map(names), [['Old'], ['Good', 'Records'], ['Old']]);
+});
+test('accounts, budgets and the account of each expense come back on a new phone', async () => {
+  const d = makeDrive(), all = {
+    ...sample, next: 400,
+    accounts: [{ id: 301, name: 'Cash', base: 15000 }, { id: 302, name: 'میزان Bank', base: null }], budgets: { '2026-12': 25000 },
+    spends: [...sample.spends, { id: 303, cat: 'Food', amount: 3000, note: 'Dinner', date: '2026-12-31', time: '18:30', acc: 301 }],
+  };
+  await phone(d, all).b.signIn();
+  const p = phone(d);
+  await p.b.signIn();
+  assert.deepEqual(await p.b.fetchCopy(p.state.files[0]), all);
+});
+test('accounts alone are backed up on sign in', async () => {
+  const d = makeDrive();
+  await phone(d, { ...rec(), accounts: [{ id: 1, name: 'Cash', base: 0 }], budgets: {}, next: 2 }).b.signIn();
+  assert.equal(d.backups().length, 1);
 });

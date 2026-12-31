@@ -15,6 +15,8 @@ The names and amounts in the pictures are made up.
 
 - Records money given to and taken from each person, with a running balance.
 - Records daily expenses by category, month by month.
+- Sets a monthly budget, which goes below zero when overspent.
+- Tracks accounts such as cash, a bank or a wallet, and which one paid for each expense.
 - Has a calculator inside the amount field.
 - Makes PDF statements for any date and time range, ready to share.
 - Backs up to the user's own Google Drive after each change, and restores from it.

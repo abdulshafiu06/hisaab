@@ -8,12 +8,12 @@ import { AnekLatin_500Medium } from '@expo-google-fonts/anek-latin/500Medium';
 import { AnekLatin_600SemiBold } from '@expo-google-fonts/anek-latin/600SemiBold';
 import { AnekLatin_700Bold } from '@expo-google-fonts/anek-latin/700Bold';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MAX, bal, calc, now, rs, today } from './src/core';
+import { MAX, bal, calc, now, rs, today, usedFrom } from './src/core';
 import { load, save, storage } from './src/store';
 import makeBackup from './src/backup';
 import * as auth from './src/google';
 import { Big, C, Empty, ICON, Icon, T, Tap } from './src/ui';
-import { ConfirmBox, PersonSheet, Toast } from './src/Overlays';
+import { AccountSheet, BudgetSheet, ConfirmBox, PersonSheet, Toast } from './src/Overlays';
 import Home from './src/Home';
 import Person from './src/Person';
 import Expenses from './src/Expenses';
@@ -23,10 +23,12 @@ import BackupScreen from './src/BackupScreen';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-const BLANK = { name: '', phone: '', amount: '', note: '', date: '', time: '', kind: 'gave', cat: '' };
+const BLANK = { name: '', phone: '', amount: '', note: '', date: '', time: '', kind: 'gave', cat: '', acc: 0 };
 const TABS = [['hisaab', 'Hisaab', ICON.book], ['expenses', 'Expenses', ICON.wallet]];
 const quiet = { toast: '', before: null };
-const closed = { sheet: null, asking: '', editId: null, error: '' };
+const closed = { sheet: null, asking: '', editId: null, accId: null, error: '' };
+const STORED = ['people', 'spends', 'accounts', 'budgets'];
+const stored = (x) => ({ people: x.people, spends: x.spends, accounts: x.accounts, budgets: x.budgets, next: x.next });
 
 function Hisaab({ data }) {
   const { top, bottom } = useSafeAreaInsets();
@@ -37,10 +39,10 @@ function Hisaab({ data }) {
   // Accepts a patch or a function of the latest state, so quick double taps cannot act on old data.
   const set = (patch) => change((x) => ({ ...x, ...(typeof patch === 'function' ? patch(x) : patch) }));
   const timer = useRef(), saved = useRef(data), latest = useRef(data);
-  latest.current = { people: st.people, spends: st.spends, next: st.next };
+  latest.current = stored(st);
   const [cloud, setCloud] = useState({ email: '', status: 'idle', files: [], pending: null });
   const [backup] = useState(() => makeBackup({ storage, auth, fetch: (...a) => fetch(...a), getData: () => latest.current, onChange: setCloud }));
-  const { people, spends, next } = st;
+  const { people, spends, accounts, budgets, next } = st;
   const me = people.find((p) => p.id === st.openId);
 
   const say = (toast, before = null) => {
@@ -49,11 +51,11 @@ function Hisaab({ data }) {
     set({ toast, before });
   };
   useEffect(() => {
-    if (people === saved.current.people && spends === saved.current.spends) return;
-    saved.current = { people, spends };
+    if (STORED.every((k) => st[k] === saved.current[k])) return;
+    saved.current = stored(st);
     backup.changed();
-    save({ people, spends, next }).catch(() => say('Could not save to this phone. Free up some space, then try again.'));
-  }, [people, spends, next]);
+    save(saved.current).catch(() => say('Could not save to this phone. Free up some space, then try again.'));
+  }, [people, spends, accounts, budgets, next]);
   useEffect(() => {
     backup.start();
     // Send what is waiting when the app is left, and look again when it is opened.
@@ -65,7 +67,10 @@ function Hisaab({ data }) {
   const openReport = (report) => set((x) => ({ view: 'report', from: x.view, report, ...quiet }));
   const openPerson = (p) => set({ ...closed, ...quiet, sheet: 'person', editId: p ? p.id : null, form: { ...BLANK, name: p ? p.name : '', phone: p ? p.phone : '' } });
   const openEntry = (target, preset, e) => {
-    const form = { ...BLANK, date: today(), time: now(), ...preset, ...(e && { ...e, amount: String(e.amount), time: e.time || now() }) };
+    // A new expense starts on the account used last.
+    const known = (id) => accounts.some((a) => a.id === id), last = spends.filter((x) => known(x.acc)).sort((a, b) => b.id - a.id)[0];
+    const acc = e || target !== 'spend' ? 0 : last ? last.acc : accounts.length === 1 ? accounts[0].id : 0;
+    const form = { ...BLANK, acc, date: today(), time: now(), ...preset, ...(e && { ...e, amount: String(e.amount), time: e.time || now() }) };
     set((x) => ({ ...closed, ...quiet, view: 'entry', from: x.view, target, form, start: form, editId: e ? e.id : null }));
   };
 
@@ -84,20 +89,37 @@ function Hisaab({ data }) {
       if (!amount) return { error: 'Enter an amount to save.' };
       if (amount > MAX) return { error: 'That amount is too large to save.' };
       if (x.target === 'spend' && !form.cat) return { error: 'Pick a category to save.' };
+      if (x.target === 'spend' && !editId && x.accounts.length && !form.acc) return { error: 'Pick the account you paid from.' };
       const id = editId || x.next, done = { ...closed, view: x.from, next: editId ? x.next : x.next + 1 };
       const put = (list, e) => editId ? list.map((o) => o.id === editId ? e : o) : [...list, e];
-      if (x.target === 'spend') return { ...done, month: date.slice(0, 7), spends: put(x.spends, { id, cat: form.cat, amount, note: note || form.cat, date, time }) };
+      if (x.target === 'spend') return { ...done, month: date.slice(0, 7), spends: put(x.spends, { id, cat: form.cat, amount, note: note || form.cat, date, time, ...(form.acc ? { acc: form.acc } : {}) }) };
       const e = { id, kind: form.kind, amount, note: note || 'No description', date, time };
       return { ...done, people: x.people.map((p) => p.id !== openId ? p : { ...p, entries: put(p.entries, e) }) };
     });
   };
+  const openSheet = (sheet, accId = null) => { Keyboard.dismiss(); set({ sheet, accId, ...quiet }); };
+  const closeSheet = () => { Keyboard.dismiss(); set({ sheet: null, accId: null }); };
+  const saveBudget = (n) => { set((x) => ({ budgets: { ...x.budgets, [x.month]: n } })); closeSheet(); };
+  const saveAccount = (name, money) => {
+    set((x) => {
+      if (x.sheet !== 'account') return {};
+      const id = x.accId || x.next, a = { id, name, base: money === null ? null : Math.round((money + usedFrom(x.spends, id)) * 100) / 100 };
+      if (x.accId) return { sheet: null, accId: null, accounts: x.accounts.map((o) => o.id === id ? a : o) };
+      return { sheet: null, accId: null, accounts: [...x.accounts, a], next: id + 1, ...(x.view === 'entry' && { form: { ...x.form, acc: id }, error: '' }) };
+    });
+    Keyboard.dismiss();
+  };
+  const removeAccount = () => {
+    set({ sheet: null, accId: null, asking: '', accounts: accounts.filter((a) => a.id !== st.accId) });
+    say('Account deleted', { accounts });
+  };
   const restore = async (file) => {
-    const before = { people: latest.current.people, spends: latest.current.spends, next: latest.current.next };
+    const before = latest.current;
     const copy = await backup.fetchCopy(file);
     await save(copy);
     await backup.accepted();
     set({ ...copy, openId: null });
-    say('Records restored', before.people.length + before.spends.length ? before : null);
+    say('Records restored', before.people.length + before.spends.length + before.accounts.length ? before : null);
   };
   const ask = (asking) => { Keyboard.dismiss(); set({ asking }); };
   const removeEntry = () => {
@@ -115,12 +137,13 @@ function Hisaab({ data }) {
 
   const leave = () => {
     Keyboard.dismiss();
-    set((x) => ['amount', 'note', 'cat', 'kind', 'date', 'time'].some((k) => x.form[k] !== x.start[k]) ? { asking: 'leave' } : { ...closed, view: x.from });
+    set((x) => ['amount', 'note', 'cat', 'acc', 'kind', 'date', 'time'].some((k) => x.form[k] !== x.start[k]) ? { asking: 'leave' } : { ...closed, view: x.from });
   };
   // Android's back button or gesture. Returns false when there is nowhere to go back to, which closes the app.
   const goBack = () => {
     if (st.asking) set({ asking: '' });
-    else if (st.sheet) set(closed);
+    else if (st.sheet === 'person') set(closed);
+    else if (st.sheet) closeSheet();
     else if (st.view === 'entry') leave();
     else if (st.view === 'report') set({ view: st.from, ...quiet });
     else if (st.view === 'backup') set({ view: 'home', ...quiet });
@@ -135,9 +158,10 @@ function Hisaab({ data }) {
   const openBackup = () => { set({ view: 'backup', ...quiet }); backup.run(); };
   const entry = st.asking === 'entry' && (st.target === 'spend' ? spends : me.entries).find((e) => e.id === st.editId);
   const person = st.asking === 'person' && people.find((p) => p.id === st.editId);
+  const account = accounts.find((a) => a.id === st.accId);
   const count = person ? person.entries.length : 0;
 
-  const ui = { cloud, openBackup, st, set, me, top, bottom, field, openPerson, openEntry, openReport };
+  const ui = { cloud, openBackup, st, set, me, top, bottom, field, openPerson, openEntry, openReport, openSheet };
   return (
     <View style={{ flex: 1, backgroundColor: C.white }}>
       <StatusBar style="light" />
@@ -159,7 +183,10 @@ function Hisaab({ data }) {
       {st.view === 'report' && <ReportScreen {...ui} say={say} close={() => set({ view: st.from, ...quiet })} />}
       {st.view === 'backup' && <BackupScreen {...ui} backup={backup} restore={restore} close={() => set({ view: 'home', ...quiet })} />}
       {!!st.toast && <Toast text={st.toast} bottom={bottom + (st.view === 'home' ? 146 : st.view === 'backup' ? 20 : 92)} undo={st.before && (() => { clearTimeout(timer.current); set((x) => ({ ...x.before, ...quiet })); })} />}
-      {st.sheet && <PersonSheet {...ui} close={() => set(closed)} save={savePerson} remove={() => ask('person')} />}
+      {st.sheet === 'budget' && <BudgetSheet {...ui} close={closeSheet} save={saveBudget} />}
+      {st.sheet === 'account' && <AccountSheet {...ui} account={account} close={closeSheet} save={saveAccount} remove={() => ask('account')} />}
+      {st.asking === 'account' && account && <ConfirmBox danger title={`Delete ${account.name}?`} text="Its expenses stay in your list, without an account name." yes="Delete" no="Cancel" onNo={() => ask('')} onYes={removeAccount} />}
+      {st.sheet === 'person' && <PersonSheet {...ui} close={() => set(closed)} save={savePerson} remove={() => ask('person')} />}
       {st.asking === 'leave' && <ConfirmBox title="Leave without saving?" yes="Leave" no="Keep editing" onNo={() => ask('')} onYes={() => set((x) => ({ ...closed, view: x.from }))} />}
       {entry && <ConfirmBox danger title={st.target === 'spend' ? 'Delete this expense?' : 'Delete this entry?'} text={`${entry.note}, ${rs(entry.amount)}`} yes="Delete" no="Cancel" onNo={() => ask('')} onYes={removeEntry} />}
       {person && <ConfirmBox danger title={`Delete ${person.name}?`} text={(count ? `This also deletes ${count === 1 ? 'their 1 entry' : `all ${count} of their entries`}. ` : '') + `Balance: ${rs(bal(person))}.`} yes="Delete" no="Cancel" onNo={() => ask('')} onYes={removePerson} />}

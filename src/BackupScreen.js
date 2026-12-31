@@ -26,7 +26,7 @@ export default function BackupScreen({ st, cloud, backup, top, bottom, close, re
   };
   const signIn = () => act(backup.signIn);
   const load = (file) => act(() => restore(file), 'That backup could not be opened. Your records have not been changed.');
-  const pick = (file) => (st.people.length + st.spends.length ? setChosen(file) : load(file));
+  const pick = (file) => (st.people.length + st.spends.length + st.accounts.length ? setChosen(file) : load(file));
   const problem = error || (email && PROBLEM[status]);
   const again = status === 'signin' || status === 'permission';
   return (

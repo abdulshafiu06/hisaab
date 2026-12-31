@@ -107,8 +107,8 @@ module.exports = ({ storage, auth, fetch, getData, onChange, delay = 4000, retry
       const email = await auth.signIn();
       if (!email) return;
       session += 1; files = []; pending = null;
-      const { people, spends } = getData();
-      await keep({ ...(email === meta.email ? {} : NONE), email, dirty: people.length + spends.length > 0 });
+      const { people, spends, accounts = [], budgets = {} } = getData();
+      await keep({ ...(email === meta.email ? {} : NONE), email, dirty: people.length + spends.length + accounts.length + Object.keys(budgets).length > 0 });
       await run();
     },
     signOut: async () => {

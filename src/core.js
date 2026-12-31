@@ -67,9 +67,18 @@ module.exports = (() => {
     else out = last === '0' ? x.slice(0, -1) + key : x + key;
     return out.length <= 40 ? out : x;
   };
+  // A budget stays in use for later months until another one is set. 0 means no budget.
+  const budgetOf = (budgets, month) => budgets[Object.keys(budgets).filter((m) => m <= month).sort().pop()] || 0;
+  const usedFrom = (spends, acc, month = '') => total(spends.filter((x) => x.acc === acc && x.date.startsWith(month)));
+  // base is what the account held before every expense recorded from it. null means the user tracks no balance.
+  const accBal = (spends, a) => a.base === null ? null : round(a.base - usedFrom(spends, a.id));
+  // An amount below zero keeps its minus sign.
+  const money = (n) => n < 0 ? 'Rs -' + num(n) : rs(n);
+  // Reads a typed amount: null when empty, NaN when it is not a number.
+  const typed = (text) => { const t = text.replace(/[,\s]/g, ''); return !t ? null : /^-?(\d+\.?\d*|\.\d+)$/.test(t) && Math.abs(t) <= MAX ? round(Number(t)) : NaN; };
   const pretty = (x) => x
     .replace(/\d+(\.\d*)?/g, (m) => { const [w, d] = m.split('.'); return commas(w) + (d === undefined ? '' : '.' + d); })
     .replace(/[-+×÷]/g, (o) => ' ' + (o === '-' ? '−' : o) + ' ');
 
-  return { MONTHS, MAX, isoDate, isoTime, today, now, day, clock, when, monthName, shift, num, rs, newestFirst, total, inMonth, sum, bal, byCat, withBalance, calc, press, pretty };
+  return { MONTHS, MAX, isoDate, isoTime, today, now, day, clock, when, monthName, shift, num, rs, newestFirst, total, inMonth, sum, bal, byCat, withBalance, calc, press, pretty, budgetOf, usedFrom, accBal, money, typed };
 })();
