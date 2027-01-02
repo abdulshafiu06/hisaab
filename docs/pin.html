@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Hisaab</title>
+<style>*{box-sizing:border-box}body{margin:0;font:17px/1.5 system-ui,sans-serif;color:#1b1d21}header{background:#8a1529;color:#fff;padding:36px 20px 22px}header>*,main{max-width:440px;margin:0 auto}h1{font-size:32px;line-height:1.2}main{padding:22px 20px}h2{margin:0 0 8px;font-size:24px}p{margin:8px 0}label{display:block;font-weight:600;margin-top:14px}input{display:block;width:100%;height:54px;margin-top:6px;padding:0 14px;border:1.5px solid #858b94;border-radius:12px;font-size:24px;letter-spacing:10px}button{width:100%;height:54px;margin-top:18px;border:0;border-radius:14px;background:#8a1529;color:#fff;font:600 18px system-ui,sans-serif}button:disabled{opacity:.6}.bad{color:#b3151f;font-weight:600}</style>
+</head>
+<body>
+<header><h1>Hisaab</h1></header>
+<main id="box"><p>Please wait…</p></main>
+<noscript><main><p>Turn on JavaScript to use this page.</p></main></noscript>
+<script>
+// The links in Hisaab's emails open here: confirm an email, or create a new 6-digit PIN.
+const box = document.getElementById('box'), q = new URLSearchParams(location.search);
+const mode = q.get('mode'), code = q.get('oobCode'), key = q.get('apiKey');
+history.replaceState(null, '', location.pathname);
+const show = (title, text, more = '') => { box.innerHTML = '<h2></h2><p></p>' + more; box.children[0].textContent = title; box.children[1].textContent = text; };
+const call = async (name, body) => {
+  let res;
+  try { res = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:' + name + '?key=' + encodeURIComponent(key), { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ oobCode: code, ...body }) }); } catch { throw new Error('offline'); }
+  const r = await res.json();
+  if (!res.ok) throw new Error(/OOB_CODE/.test(r.error.message) ? 'old' : 'error');
+  return r;
+};
+const old = () => show('This link no longer works', 'It was already used, or it is too old. Open Hisaab and ask for a new one.');
+const say = (e) => { if (e.message === 'old') return old(); const p = document.getElementById('bad'); p.textContent = e.message === 'offline' ? 'Could not connect. Check your internet, then try again.' : 'That did not work. Please try again.'; };
+const press = (job) => { const b = box.querySelector('button'); b.onclick = async () => { b.disabled = true; try { await job(); } catch (e) { say(e); } b.disabled = false; }; };
+const BAD = '<p class="bad" id="bad" role="alert"></p>';
+if (!code || !key) show('Nothing to do here', 'Open this page from the link in an email from Hisaab.');
+else if (mode === 'verifyEmail') {
+  show('Confirm your email', 'Tap the button to finish registering.', BAD + '<button>Confirm my email</button>');
+  press(async () => { await call('update', {}); show('Your email is confirmed', 'Go back to the Hisaab app to continue.'); });
+} else if (mode === 'resetPassword') {
+  call('resetPassword', {}).then((r) => {
+    const field = (id, text) => `<label>${text}<input id="${id}" type="password" inputmode="numeric" maxlength="6" autocomplete="new-password"></label>`;
+    show('Create a new PIN', 'For ' + r.email, field('a', 'New 6-digit PIN') + field('b', 'Enter the PIN again') + BAD + '<button>Save new PIN</button>');
+    press(async () => {
+      const pin = document.getElementById('a').value, bad = document.getElementById('bad');
+      bad.textContent = !/^\d{6}$/.test(pin) ? 'The PIN must be 6 digits.' : /^(\d)\1+$/.test(pin) || '01234567890'.includes(pin) || '09876543210'.includes(pin) ? 'That PIN is too easy to guess. Choose another.' : pin !== document.getElementById('b').value ? 'The two PINs are not the same.' : '';
+      if (bad.textContent) return;
+      await call('resetPassword', { newPassword: pin });
+      show('Your new PIN is saved', 'Go back to the Hisaab app and log in with it.');
+    });
+  }).catch((e) => { if (e.message === 'old') old(); else show('Could not open this link', 'Check your internet, then open the link again.'); });
+} else old();
+</script>
+</body>
+</html>
